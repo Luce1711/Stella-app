@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>STELLA — Assistante Auto IA</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --grad-main:linear-gradient(135deg,#7B2FF7 0%,#F72585 100%);
+  --grad-gold:linear-gradient(135deg,#F7C948 0%,#FF8C42 100%);
+  --grad-green:linear-gradient(135deg,#11C98E 0%,#06B6D4 100%);
+  --grad-red:linear-gradient(135deg,#FF4D6D 0%,#FF8C42 100%);
+  --sp:#180B3A;--sp-mid:#7B2FF7;--sp-light:#F0E8FF;
+  --sg:#F7C948;--sg-light:#FFF8DC;
+  --sred:#FF4D6D;--sorange:#FF8C42;--sgreen:#11C98E;
+  --surf:#F8F5FF;
+  --color-text-primary:#180B3A;
+  --color-text-secondary:#8A7AAF;
+  --color-background-secondary:#EDE5FF;
+}
+
+body{background:linear-gradient(160deg,#D8C8FF 0%,#FFC8E8 52%,#C8EEFF 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:1.5rem 0;font-family:'Segoe UI',system-ui,sans-serif;}
+
+.app-wrap{display:flex;justify-content:center;padding:0;}
+.phone{
+  width:340px;height:720px;
+  background:#fff;border-radius:36px;border:none;
+  display:flex;flex-direction:column;overflow:hidden;position:relative;
+  box-shadow:0 24px 70px rgba(123,47,247,0.22),0 4px 20px rgba(247,37,133,0.12);
+}
+.notch{background:var(--sp);height:26px;width:96px;border-radius:0 0 14px 14px;margin:0 auto;flex-shrink:0;}
+/* Every screen = phone height minus notch, flex col, never grows */
+.screen{display:none;flex-direction:column;height:calc(720px - 26px);max-height:calc(720px - 26px);overflow:hidden;}
+.screen.active{display:flex;}
+/* scr-body scrolls internally, never pushes the screen taller */
+.scr-body{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;}
+.scr-body::-webkit-scrollbar{width:3px;}
+.scr-body::-webkit-scrollbar-thumb{background:rgba(123,47,247,0.2);border-radius:2px;}
+
+.hdr{background:linear-gradient(135deg,#7B2FF7 0%,#F72585 100%);padding:16px 14px 12px;flex-shrink:0;}
+.hdr h3{color:#fff;font-size:14px;font-weight:500;}
+.hdr p{color:rgba(255,255,255,0.5);font-size:10px;margin-top:2px;}
+
+.nav-bar{
+  display:flex;background:#fff;
+  border-top:1px solid rgba(123,47,247,0.08);
+  flex-shrink:0;padding:6px 6px 10px;gap:3px;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:7px 3px 6px;cursor:pointer;border:none;background:transparent;
+  position:relative;border-radius:14px;
+  transition:all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+}
+.nav-btn i{font-size:19px;color:#D0C8E8;transition:all 0.2s;}
+.nav-btn span{font-size:8px;color:#D0C8E8;font-weight:400;letter-spacing:0.2px;transition:all 0.2s;}
+.nav-btn:hover:not(.active){background:rgba(123,47,247,0.05);}
+
+/* Per-tab active gradients */
+.nav-btn.active{box-shadow:0 5px 16px rgba(0,0,0,0.18);transform:translateY(-3px) scale(1.05);}
+.nav-btn.active i,.nav-btn.active span{color:#fff;font-weight:700;}
+
+#nav-home.active,.screen#s-dash~.nav-bar .nav-btn:nth-child(1).active
+{background:linear-gradient(135deg,#7B2FF7,#F72585);}
+#nav-notif.active{background:linear-gradient(135deg,#FF4D6D,#FF8C42);}
+#nav-chat.active{background:linear-gradient(135deg,#06B6D4,#7B2FF7);}
+#nav-offers.active{background:linear-gradient(135deg,#F7C948,#FF6B6B);}
+#nav-rewards.active{background:linear-gradient(135deg,#11C98E,#06B6D4);}
+
+/* Fallback: all active nav-btn without id use main gradient */
+.nav-btn.active:not([id]){background:linear-gradient(135deg,#7B2FF7,#F72585);}
+
+.nav-badge{
+  position:absolute;top:2px;right:calc(50% - 17px);
+  background:linear-gradient(135deg,#FF4D6D,#FF8C42);
+  color:#fff;font-size:7px;font-weight:700;border-radius:10px;
+  padding:1px 4px;min-width:14px;text-align:center;
+  box-shadow:0 2px 6px rgba(255,77,109,0.45);
+}
+
+.gold-btn{background:linear-gradient(135deg,#F7C948,#FF8C42);border:none;border-radius:12px;padding:11px;width:100%;font-size:13px;font-weight:600;color:#180B3A;cursor:pointer;margin-top:8px;box-shadow:0 4px 14px rgba(247,201,72,0.4);}
+.ghost-btn{background:transparent;border:0.5px solid rgba(108,63,160,0.3);border-radius:12px;padding:10px;width:100%;font-size:12px;color:var(--sp-mid);cursor:pointer;margin-top:6px;}
+.chip{display:inline-block;background:rgba(255,255,255,0.1);border:0.5px solid rgba(255,255,255,0.2);border-radius:20px;padding:5px 11px;font-size:10px;color:rgba(255,255,255,0.8);cursor:pointer;margin:2px;}
+.chip.active{background:var(--sg);border-color:var(--sg);color:var(--sp);font-weight:500;}
+.fake-input{background:rgba(255,255,255,0.1);border:0.5px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 10px;font-size:12px;color:#fff;width:100%;outline:none;}
+.fake-input::placeholder{color:rgba(255,255,255,0.35);}
+.label-sm{display:block;font-size:9px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.form-group{margin-bottom:10px;}
+
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;}
+.hcard{background:#fff;border-radius:12px;border:0.5px solid rgba(0,0,0,0.06);padding:10px;cursor:pointer;transition:transform 0.15s;}
+.hcard:hover{transform:scale(1.02);}
+.hc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.hc-lbl{font-size:10px;color:var(--color-text-secondary);}
+.dot{width:8px;height:8px;border-radius:50%;}
+.hc-val{font-size:16px;font-weight:500;color:var(--color-text-primary);}
+.hc-sub{font-size:9px;color:var(--color-text-secondary);}
+.bar{height:4px;border-radius:2px;background:#eee;margin-top:6px;}
+.bar-fill{height:100%;border-radius:2px;}
+
+.status-banner{background:rgba(255,255,255,0.08);border:0.5px solid rgba(201,168,76,0.4);border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;margin-top:10px;}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--sg);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.status-banner span{font-size:10px;color:rgba(255,255,255,0.75);}
+
+.quick-row{display:flex;gap:8px;padding:0 12px 12px;}
+.qbtn{flex:1;background:#fff;border:0.5px solid rgba(0,0,0,0.06);border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:background 0.15s;}
+.qbtn:hover{background:var(--sp-light);}
+.qbtn i{font-size:18px;color:var(--sp-mid);}
+.qbtn span{font-size:9px;color:var(--color-text-secondary);text-align:center;}
+
+.notif-card{background:#fff;border-radius:0 12px 12px 0;border:0.5px solid rgba(0,0,0,0.06);padding:10px 12px;margin-bottom:8px;transition:opacity 0.3s;}
+.notif-card.urgent{border-left:3px solid var(--sred);}
+.notif-card.promo{border-left:3px solid var(--sg);}
+.notif-card.tip{border-left:3px solid var(--sgreen);}
+.notif-card.ai-init{border-left:3px solid var(--sp-mid);background:var(--sp-light);}
+.nbadge{display:inline-block;font-size:9px;padding:2px 7px;border-radius:10px;font-weight:500;}
+.nb-u{background:#FCEBEB;color:#A32D2D;}
+.nb-p{background:#F5EDD6;color:#7A5A10;}
+.nb-t{background:#EAF3DE;color:#3B6D11;}
+.nb-ai{background:var(--sp-light);color:var(--sp-mid);}
+.notif-top{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.notif-time{font-size:9px;color:var(--color-text-secondary);margin-left:auto;}
+.notif-txt{font-size:11px;color:var(--color-text-primary);line-height:1.5;margin-bottom:8px;}
+.notif-cta-row{display:flex;gap:6px;}
+.ncta{font-size:10px;padding:5px 12px;border-radius:20px;font-weight:500;cursor:pointer;border:none;}
+.ncta-p{background:linear-gradient(135deg,#7B2FF7,#F72585);color:#fff;}
+.ncta-g{background:transparent;border:0.5px solid rgba(0,0,0,0.15);color:var(--color-text-secondary);}
+
+/* ====== ALERT POPUP OVERLAY ====== */
+.alert-overlay{
+  position:absolute;inset:0;background:rgba(26,15,51,0.65);
+  z-index:200;display:flex;flex-direction:column;justify-content:flex-end;
+  backdrop-filter:blur(2px);
+  animation:fadeIn 0.3s ease;
+  border-radius:34px;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.alert-sheet{
+  background:#fff;border-radius:24px 24px 0 0;padding:16px;
+  animation:slideUp 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.alert-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.alert-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.alert-icon.urgent{background:#FCEBEB;}
+.alert-icon.warning{background:#FFF3E0;}
+.alert-title{font-size:13px;font-weight:600;color:var(--color-text-primary);}
+.alert-sub{font-size:10px;color:var(--color-text-secondary);}
+.alert-body{font-size:11px;color:var(--color-text-primary);line-height:1.6;background:var(--surf);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
+.alert-body strong{color:var(--sp-mid);}
+.alert-actions{display:flex;flex-direction:column;gap:7px;}
+.alert-btn-primary{background:linear-gradient(135deg,#7B2FF7,#F72585);color:#fff;border:none;border-radius:12px;padding:11px;font-size:12px;font-weight:500;cursor:pointer;width:100%;}
+.alert-btn-chat{background:linear-gradient(135deg,#F7C948,#FF8C42);color:#180B3A;border:none;border-radius:12px;padding:11px;font-size:12px;font-weight:600;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;}
+.alert-btn-dismiss{background:transparent;border:0.5px solid rgba(0,0,0,0.15);border-radius:12px;padding:9px;font-size:11px;color:var(--color-text-secondary);cursor:pointer;width:100%;}
+
+/* ====== STELLA TYPING PULSE on alert ====== */
+.stella-typing-alert{display:flex;gap:4px;align-items:center;margin-top:6px;}
+.stella-typing-alert span{width:5px;height:5px;border-radius:50%;background:var(--sp-mid);animation:blink 1.2s infinite;}
+.stella-typing-alert span:nth-child(2){animation-delay:0.2s;}
+.stella-typing-alert span:nth-child(3){animation-delay:0.4s;}
+.stella-typing-alert p{font-size:9px;color:var(--sp-mid);margin-left:4px;}
+
+/* ====== CHAT ====== */
+.chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surf);}
+.chat-msgs::-webkit-scrollbar{width:3px;}
+.chat-msgs::-webkit-scrollbar-thumb{background:rgba(108,63,160,0.2);border-radius:2px;}
+.bwrap{display:flex;gap:7px;align-items:flex-end;}
+.bwrap.me{flex-direction:row-reverse;}
+.bav{width:26px;height:26px;border-radius:50%;background:var(--sg);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;color:var(--sp);font-weight:500;}
+.bubble{max-width:80%;padding:9px 12px;border-radius:14px;font-size:11px;line-height:1.5;}
+.bubble.stella{background:#fff;border:0.5px solid rgba(0,0,0,0.06);color:var(--color-text-primary);border-bottom-left-radius:4px;}
+.bubble.me{background:var(--sp);color:#fff;border-bottom-right-radius:4px;}
+.bubble.alert-msg{background:linear-gradient(135deg,#FCEBEB,#FFF3E0);border:0.5px solid rgba(226,75,74,0.25);color:var(--color-text-primary);}
+.typing{display:flex;gap:4px;align-items:center;padding:9px 12px;}
+.typing span{width:6px;height:6px;border-radius:50%;background:#aaa;animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:0.2s;}
+.typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,100%{opacity:0.3;}50%{opacity:1;}}
+.qr-row{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-top:0.5px solid rgba(0,0,0,0.06);background:#fff;flex-shrink:0;}
+.qr{font-size:10px;border:0.5px solid var(--sp-mid);color:var(--sp-mid);border-radius:20px;padding:5px 10px;cursor:pointer;background:transparent;transition:background 0.15s;}
+.qr:hover{background:var(--sp-light);}
+.cin-row{display:flex;gap:8px;padding:8px 12px;background:#fff;align-items:center;flex-shrink:0;}
+.cin{flex:1;background:var(--surf);border:0.5px solid rgba(0,0,0,0.1);border-radius:20px;padding:8px 12px;font-size:11px;outline:none;color:var(--color-text-primary);}
+.csend{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7B2FF7,#F72585);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border:none;box-shadow:0 3px 10px rgba(123,47,247,0.4);}
+.csend i{color:#fff;font-size:14px;}
+
+/* ====== OFFERS ====== */
+.offer-card{background:#fff;border-radius:14px;border:0.5px solid rgba(0,0,0,0.06);overflow:hidden;margin-bottom:8px;}
+.offer-top{padding:10px 12px 8px;}
+.offer-cat{font-size:9px;text-transform:uppercase;letter-spacing:0.5px;color:var(--sp-mid);font-weight:500;margin-bottom:4px;}
+.offer-title{font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;}
+.offer-desc{font-size:10px;color:var(--color-text-secondary);line-height:1.4;}
+.offer-footer{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--surf);border-top:0.5px solid rgba(0,0,0,0.05);}
+.offer-save{font-size:11px;font-weight:500;color:var(--sgreen);}
+.offer-expiry{font-size:9px;color:var(--color-text-secondary);}
+.offer-action{font-size:10px;background:linear-gradient(135deg,#7B2FF7,#F72585);color:#fff;border-radius:20px;padding:5px 12px;font-weight:500;cursor:pointer;border:none;}
+.offer-action.activated{background:linear-gradient(135deg,#11C98E,#06B6D4);}
+
+/* ====== REWARDS ====== */
+.points-card{background:rgba(201,168,76,0.12);border:0.5px solid rgba(201,168,76,0.35);border-radius:12px;padding:12px 14px;margin-top:10px;}
+.pts-num{font-size:30px;font-weight:500;color:var(--sg);}
+.pts-lbl{font-size:10px;color:rgba(255,255,255,0.6);}
+.tier-row{display:flex;align-items:center;gap:6px;margin-top:4px;}
+.tier-badge{font-size:9px;background:var(--sg);color:var(--sp);border-radius:10px;padding:2px 8px;font-weight:500;}
+.tier-next{font-size:9px;color:rgba(255,255,255,0.5);}
+.pbar{height:5px;background:rgba(255,255,255,0.1);border-radius:3px;margin-top:8px;}
+.pbar-fill{height:100%;border-radius:3px;background:var(--sg);}
+.earn-list{background:#fff;border-radius:12px;border:0.5px solid rgba(0,0,0,0.06);padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.earn-row{display:flex;align-items:center;gap:8px;}
+.eicon{width:28px;height:28px;border-radius:8px;background:var(--sp-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.eicon i{font-size:14px;color:var(--sp-mid);}
+.einfo p{font-size:11px;color:var(--color-text-primary);}
+.einfo span{font-size:9px;color:var(--color-text-secondary);}
+.epts{font-size:11px;font-weight:500;color:var(--sg);margin-left:auto;}
+.rewards-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.rcard{background:#fff;border:0.5px solid rgba(0,0,0,0.06);border-radius:12px;padding:10px;}
+.rcard-name{font-size:10px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;}
+.rcard-pts{font-size:9px;color:var(--color-text-secondary);}
+.rcard-btn{font-size:9px;color:var(--sp-mid);font-weight:500;margin-top:5px;cursor:pointer;background:transparent;border:none;padding:0;}
+.sec-lbl{font-size:10px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+
+/* ====== TOAST ====== */
+.toast{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#7B2FF7,#F72585);color:#fff;font-size:11px;border-radius:20px;padding:8px 16px;white-space:nowrap;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:100;box-shadow:0 4px 16px rgba(123,47,247,0.35);}
+.toast.show{opacity:1;}
+
+/* ====== SIMULATE BTN ====== */
+.sim-btn{position:absolute;top:34px;right:14px;background:linear-gradient(135deg,#FF4D6D,#FF8C42);color:#fff;border:none;border-radius:20px;padding:4px 10px;font-size:9px;font-weight:600;cursor:pointer;z-index:50;letter-spacing:0.3px;box-shadow:0 3px 10px rgba(255,77,109,0.4);}
+
+/* ====== ALERT DOT on header bell ====== */
+.bell-dot{width:8px;height:8px;border-radius:50%;background:var(--sred);position:absolute;top:-2px;right:-2px;animation:pulse 1.5s infinite;}
+.bell-wrap{position:relative;display:inline-block;}
+
+/* Chat alert bubble */
+.alert-tag{display:inline-flex;align-items:center;gap:4px;background:#FCEBEB;border-radius:8px;padding:3px 7px;font-size:9px;color:#A32D2D;font-weight:500;margin-bottom:5px;}
+</style>
+</head>
+<body>
+<div class="app-wrap">
+<div class="phone" id="phone">
+  <div class="notch"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- ===== SCREEN 1: ONBOARDING ===== -->
+  <div class="screen active" id="s-onboard" style="overflow:hidden;background:linear-gradient(160deg,#180B3A 0%,#3D0F6B 50%,#1A0633 100%);">
+    <div style="flex:1;overflow-y:auto;padding:22px 18px 28px;display:flex;flex-direction:column;min-height:0;">
+
+      <!-- Logo + titre -->
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:22px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#7B2FF7,#F72585);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(247,37,133,0.45),0 2px 8px rgba(123,47,247,0.4);margin-bottom:12px;">✦</div>
+        <h2 style="color:#fff;font-size:20px;font-weight:700;letter-spacing:-0.3px;margin-bottom:6px;">Bonjour, je suis <span style="background:linear-gradient(90deg,#C084FC,#F9A8D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">STELLA</span></h2>
+        <p style="color:rgba(255,255,255,0.55);font-size:11px;line-height:1.7;text-align:center;max-width:240px;">Votre assistante auto IA personnelle. Dites-moi qui vous êtes pour que je puisse vous aider au mieux.</p>
+      </div>
+
+      <!-- Section: Profil -->
+      <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:16px 14px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+          <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#7B2FF7,#F72585);display:flex;align-items:center;justify-content:center;">
+            <i class="ti ti-user" style="color:#fff;font-size:13px;"></i>
+          </div>
+          <span style="color:#fff;font-size:12px;font-weight:600;">Votre profil</span>
+        </div>
+        <div class="form-group">
+          <label class="label-sm">Prénom</label>
+          <div style="position:relative;">
+            <i class="ti ti-user-circle" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.35);font-size:14px;pointer-events:none;"></i>
+            <input class="fake-input" id="inp-name" type="text" placeholder="Sofia" style="padding-left:30px;"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label-sm">Votre véhicule</label>
+          <div style="position:relative;">
+            <i class="ti ti-car" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.35);font-size:14px;pointer-events:none;"></i>
+            <input class="fake-input" id="inp-car" type="text" placeholder="Ex : Peugeot 208 — 2022" style="padding-left:30px;"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label-sm">Type de conduite</label>
+          <div id="chips-drive" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;">
+            <span class="chip active" onclick="toggleChip(this,'chips-drive')"><i class="ti ti-building" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Ville</span>
+            <span class="chip" onclick="toggleChip(this,'chips-drive')"><i class="ti ti-road" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Autoroute</span>
+            <span class="chip" onclick="toggleChip(this,'chips-drive')"><i class="ti ti-route" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Mixte</span>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="label-sm">Horaires habituels</label>
+          <div id="chips-time" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;">
+            <span class="chip" onclick="toggleChip(this,'chips-time')"><i class="ti ti-sun" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Matin</span>
+            <span class="chip active" onclick="toggleChip(this,'chips-time')"><i class="ti ti-moon" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Soir</span>
+            <span class="chip" onclick="toggleChip(this,'chips-time')"><i class="ti ti-calendar" style="font-size:9px;vertical-align:0px;margin-right:3px;"></i>Week-end</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Clé API -->
+      <div style="background:rgba(247,37,133,0.08);border:1px solid rgba(247,37,133,0.25);border-radius:20px;padding:16px 14px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#F72585,#FF8C42);display:flex;align-items:center;justify-content:center;">
+            <i class="ti ti-key" style="color:#fff;font-size:13px;"></i>
+          </div>
+          <span style="color:#fff;font-size:12px;font-weight:600;">Clé API Anthropic</span>
+          <span style="font-size:9px;background:rgba(247,37,133,0.2);color:#F9A8D4;border-radius:10px;padding:2px 7px;margin-left:auto;">Optionnel</span>
+        </div>
+        <p style="font-size:10px;color:rgba(255,255,255,0.5);line-height:1.6;margin-bottom:10px;">Pour utiliser STELLA dans votre propre environnement (hors claude.ai), entrez votre clé API. Elle est stockée uniquement dans cette session.</p>
+        <div style="position:relative;">
+          <i class="ti ti-lock" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.35);font-size:14px;pointer-events:none;"></i>
+          <input class="fake-input" id="inp-apikey" type="password" placeholder="sk-ant-api03-..." style="padding-left:30px;padding-right:38px;font-family:monospace;font-size:11px;"/>
+          <button onclick="toggleApiKeyVisibility()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;padding:0;" id="btn-eye">
+            <i class="ti ti-eye" style="color:rgba(255,255,255,0.4);font-size:14px;" id="eye-icon"></i>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;margin-top:8px;">
+          <i class="ti ti-shield-check" style="color:#11C98E;font-size:11px;"></i>
+          <span style="font-size:9px;color:rgba(255,255,255,0.4);">Jamais partagée — utilisée uniquement en local</span>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <button class="gold-btn" onclick="doOnboard()" style="font-size:14px;font-weight:700;letter-spacing:0.2px;">
+        C'est parti ✦
+      </button>
+      <p style="text-align:center;font-size:9px;color:rgba(255,255,255,0.25);margin-top:10px;">Sans clé API, STELLA fonctionne en mode hors-ligne avec des réponses intelligentes prédéfinies.</p>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 2: DASHBOARD ===== -->
+  <div class="screen" id="s-dash">
+    <div class="hdr" style="flex-shrink:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h3 id="dash-greeting">Bonsoir, Sofia</h3>
+          <p>Peugeot 208 — 18 752 km</p>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div class="bell-wrap" onclick="goScreen('s-notif')" style="cursor:pointer;">
+            <i class="ti ti-bell" style="color:rgba(255,255,255,0.7);font-size:18px;" aria-label="Notifications"></i>
+            <div class="bell-dot" id="bell-dot"></div>
+          </div>
+          <i class="ti ti-message-circle" style="color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;" onclick="goScreen('s-chat')" aria-label="Chat"></i>
+        </div>
+      </div>
+      <div class="status-banner">
+        <div class="pdot"></div>
+        <span id="dash-status">STELLA surveille votre véhicule en temps réel…</span>
+      </div>
+    </div>
+    <div class="scr-body" style="background:var(--surf);">
+      <!-- Simulate button -->
+      <button class="sim-btn" onclick="simulateAlert()" title="Simuler une alerte IA">⚡ Simuler alerte</button>
+      <div style="padding:12px 12px 0;">
+        <p class="sec-lbl">Santé du véhicule</p>
+      </div>
+      <div class="health-grid">
+        <div class="hcard" onclick="askAbout('batterie')">
+          <div class="hc-top"><span class="hc-lbl">Batterie</span><div class="dot" style="background:#639922"></div></div>
+          <div class="hc-val">87%</div><div class="hc-sub">Bonne charge</div>
+          <div class="bar"><div class="bar-fill" style="width:87%;background:#639922"></div></div>
+        </div>
+        <div class="hcard" onclick="askAbout('freins')">
+          <div class="hc-top"><span class="hc-lbl">Freins</span><div class="dot" style="background:#EF9F27"></div></div>
+          <div class="hc-val">42%</div><div class="hc-sub">À vérifier bientôt</div>
+          <div class="bar"><div class="bar-fill" style="width:42%;background:#EF9F27"></div></div>
+        </div>
+        <div class="hcard" id="hcard-oil" onclick="askAbout('huile')">
+          <div class="hc-top"><span class="hc-lbl">Huile</span><div class="dot" style="background:#E24B4A" id="oil-dot"></div></div>
+          <div class="hc-val" id="oil-val">Faible</div><div class="hc-sub" id="oil-sub">Appoint nécessaire</div>
+          <div class="bar"><div class="bar-fill" style="width:18%;background:#E24B4A" id="oil-bar"></div></div>
+        </div>
+        <div class="hcard" onclick="askAbout('pneus')">
+          <div class="hc-top"><span class="hc-lbl">Pneus</span><div class="dot" style="background:#639922"></div></div>
+          <div class="hc-val">OK</div><div class="hc-sub">Pression correcte</div>
+          <div class="bar"><div class="bar-fill" style="width:78%;background:#639922"></div></div>
+        </div>
+      </div>
+      <div style="padding:0 12px 12px;">
+        <p class="sec-lbl" style="margin-bottom:8px;">Accès rapide</p>
+        <div class="quick-row" style="padding:0;">
+          <div class="qbtn" onclick="goScreen('s-chat')"><i class="ti ti-message-circle" aria-hidden="true"></i><span>Chat STELLA</span></div>
+          <div class="qbtn" onclick="goScreen('s-rewards')"><i class="ti ti-gift" aria-hidden="true"></i><span>Récompenses</span></div>
+          <div class="qbtn" onclick="goScreen('s-offers')"><i class="ti ti-tag" aria-hidden="true"></i><span>Mes offres</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-btn active" id="nav-home" onclick="goScreen('s-dash')"><i class="ti ti-home"></i><span>Accueil</span></button>
+      <button class="nav-btn" onclick="goScreen('s-notif')" id="nav-notif"><i class="ti ti-bell"></i><span>Alertes</span><span class="nav-badge" id="notif-badge" style="display:none;">0</span></button>
+      <button class="nav-btn" id="nav-chat" onclick="goScreen('s-chat')"><i class="ti ti-message-circle"></i><span>Chat</span></button>
+      <button class="nav-btn" id="nav-offers" onclick="goScreen('s-offers')"><i class="ti ti-tag"></i><span>Offres</span></button>
+      <button class="nav-btn" id="nav-rewards" onclick="goScreen('s-rewards')"><i class="ti ti-gift"></i><span>Points</span></button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 3: NOTIFICATIONS ===== -->
+  <div class="screen" id="s-notif">
+    <div class="hdr" style="flex-shrink:0;">
+      <h3>Alertes STELLA</h3>
+      <p id="notif-count-label">3 nouvelles aujourd'hui</p>
+    </div>
+    <div class="scr-body" style="background:var(--surf);padding:12px;" id="notif-list">
+      <div class="notif-card urgent" id="nc-oil">
+        <div class="notif-top"><span class="nbadge nb-u">Urgent</span><span class="notif-time">Maintenant</span></div>
+        <p class="notif-txt">Votre niveau d'huile est bas — faites l'appoint avant votre prochain trajet pour éviter des dommages moteur.</p>
+        <div class="notif-cta-row">
+          <button class="ncta ncta-p" onclick="openChatFromNotif('huile')">💬 Demander à STELLA</button>
+          <button class="ncta ncta-g" onclick="dismissNotif(this)">Ignorer</button>
+        </div>
+      </div>
+      <div class="notif-card promo">
+        <div class="notif-top"><span class="nbadge nb-p">Offre</span><span class="notif-time">2h</span></div>
+        <p class="notif-txt">Vidange dans 500 km — profitez de 25% de réduction chez Speedy Auto, votre garage partenaire le plus proche.</p>
+        <div class="notif-cta-row">
+          <button class="ncta ncta-p" onclick="goScreen('s-offers')">Réserver</button>
+          <button class="ncta ncta-g" onclick="dismissNotif(this)">Plus tard</button>
+        </div>
+      </div>
+      <div class="notif-card tip">
+        <div class="notif-top"><span class="nbadge nb-t">Conseil</span><span class="notif-time">Hier</span></div>
+        <p class="notif-txt">Vous faites souvent de longs trajets le week-end — voici des hôtels partenaires sur votre route habituelle.</p>
+        <div class="notif-cta-row">
+          <button class="ncta ncta-p" onclick="showToast('Hôtels partenaires disponibles !')">Voir les hôtels</button>
+          <button class="ncta ncta-g" onclick="dismissNotif(this)">Ignorer</button>
+        </div>
+      </div>
+      <p id="notif-empty" style="text-align:center;color:var(--color-text-secondary);font-size:12px;display:none;margin-top:24px;">Aucune alerte pour le moment. STELLA veille sur vous !</p>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-btn" id="nav-home" onclick="goScreen('s-dash')"><i class="ti ti-home"></i><span>Accueil</span></button>
+      <button class="nav-btn" id="nav-notif" onclick="goScreen('s-notif')"><i class="ti ti-bell"></i><span>Alertes</span></button>
+      <button class="nav-btn" id="nav-chat" onclick="goScreen('s-chat')"><i class="ti ti-message-circle"></i><span>Chat</span></button>
+      <button class="nav-btn" id="nav-offers" onclick="goScreen('s-offers')"><i class="ti ti-tag"></i><span>Offres</span></button>
+      <button class="nav-btn" id="nav-rewards" onclick="goScreen('s-rewards')"><i class="ti ti-gift"></i><span>Points</span></button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 4: CHAT ===== -->
+  <div class="screen" id="s-chat" style="background:var(--surf);">
+    <div class="hdr" style="flex-shrink:0;display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7B2FF7,#F72585);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">✦</div>
+      <div>
+        <h3>STELLA</h3>
+        <p id="stella-status">En ligne — toujours là pour vous</p>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="qr-row" id="qr-row">
+      <span class="qr" onclick="sendQR(this)">Comment va ma voiture ?</span>
+      <span class="qr" onclick="sendQR(this)">Mes points rewards</span>
+      <span class="qr" onclick="sendQR(this)">Je suis stressée</span>
+      <span class="qr" onclick="sendQR(this)">Prochaine vidange ?</span>
+    </div>
+    <div class="cin-row">
+      <input class="cin" id="chat-in" type="text" placeholder="Écrire un message…" onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="csend" onclick="sendChat()" aria-label="Envoyer"><i class="ti ti-send"></i></button>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-btn" id="nav-home" onclick="goScreen('s-dash')"><i class="ti ti-home"></i><span>Accueil</span></button>
+      <button class="nav-btn" id="nav-notif" onclick="goScreen('s-notif')"><i class="ti ti-bell"></i><span>Alertes</span></button>
+      <button class="nav-btn active" id="nav-chat" onclick="goScreen('s-chat')"><i class="ti ti-message-circle"></i><span>Chat</span></button>
+      <button class="nav-btn" id="nav-offers" onclick="goScreen('s-offers')"><i class="ti ti-tag"></i><span>Offres</span></button>
+      <button class="nav-btn" id="nav-rewards" onclick="goScreen('s-rewards')"><i class="ti ti-gift"></i><span>Points</span></button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 5: OFFERS ===== -->
+  <div class="screen" id="s-offers">
+    <div class="hdr" style="flex-shrink:0;">
+      <h3>Mes Offres</h3>
+      <p>Sélectionnées pour vous par STELLA</p>
+    </div>
+    <div class="scr-body" style="background:var(--surf);padding:12px;">
+      <div class="offer-card">
+        <div class="offer-top">
+          <div class="offer-cat"><i class="ti ti-bolt" style="font-size:10px;vertical-align:-1px"></i> Recharge intelligente</div>
+          <div class="offer-title">Rechargez cette nuit, économisez demain</div>
+          <div class="offer-desc">Branchez entre 22h–6h pour réduire votre coût de recharge de 30%.</div>
+        </div>
+        <div class="offer-footer">
+          <span class="offer-save">-30%</span>
+          <span class="offer-expiry">Ce soir</span>
+          <button class="offer-action" id="btn-charge" onclick="activateOffer(this,'btn-charge',30)">Activer</button>
+        </div>
+      </div>
+      <div class="offer-card">
+        <div class="offer-top">
+          <div class="offer-cat"><i class="ti ti-tool" style="font-size:10px;vertical-align:-1px"></i> Entretien</div>
+          <div class="offer-title">Vidange — 25% de réduction</div>
+          <div class="offer-desc">Chez Speedy Auto, à 1,2 km. Correspond à votre prochaine révision.</div>
+        </div>
+        <div class="offer-footer">
+          <span class="offer-save">-25%</span>
+          <span class="offer-expiry">7 jours</span>
+          <button class="offer-action" id="btn-oil" onclick="activateOffer(this,'btn-oil',50)">Réserver</button>
+        </div>
+      </div>
+      <div class="offer-card">
+        <div class="offer-top">
+          <div class="offer-cat"><i class="ti ti-armchair" style="font-size:10px;vertical-align:-1px"></i> Accessoires</div>
+          <div class="offer-title">Tapis de coffre — adapté à votre 208</div>
+          <div class="offer-desc">Compatible avec votre modèle exact. Parfait pour vos trajets urbains.</div>
+        </div>
+        <div class="offer-footer">
+          <span class="offer-save">-20% avec points</span>
+          <span class="offer-expiry">Stock limité</span>
+          <button class="offer-action" id="btn-acc" onclick="activateOffer(this,'btn-acc',20)">Voir</button>
+        </div>
+      </div>
+      <div class="offer-card">
+        <div class="offer-top">
+          <div class="offer-cat"><i class="ti ti-building" style="font-size:10px;vertical-align:-1px"></i> Voyages</div>
+          <div class="offer-title">Hôtels partenaires sur vos routes</div>
+          <div class="offer-desc">Basé sur vos longs trajets habituels : Paris–Lyon.</div>
+        </div>
+        <div class="offer-footer">
+          <span class="offer-save">Jusqu'à -15%</span>
+          <span class="offer-expiry">Permanent</span>
+          <button class="offer-action" id="btn-hotel" onclick="activateOffer(this,'btn-hotel',25)">Découvrir</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-btn" id="nav-home" onclick="goScreen('s-dash')"><i class="ti ti-home"></i><span>Accueil</span></button>
+      <button class="nav-btn" id="nav-notif" onclick="goScreen('s-notif')"><i class="ti ti-bell"></i><span>Alertes</span></button>
+      <button class="nav-btn" id="nav-chat" onclick="goScreen('s-chat')"><i class="ti ti-message-circle"></i><span>Chat</span></button>
+      <button class="nav-btn" id="nav-offers" onclick="goScreen('s-offers')"><i class="ti ti-tag"></i><span>Offres</span></button>
+      <button class="nav-btn" id="nav-rewards" onclick="goScreen('s-rewards')"><i class="ti ti-gift"></i><span>Points</span></button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 6: REWARDS ===== -->
+  <div class="screen" id="s-rewards">
+    <div class="hdr" style="flex-shrink:0;">
+      <h3>Mes Récompenses</h3>
+      <div class="points-card">
+        <div class="pts-num" id="pts-display">680</div>
+        <div class="pts-lbl">Points STELLA</div>
+        <div class="tier-row">
+          <div class="tier-badge" id="tier-badge">Gold</div>
+          <div class="tier-next" id="tier-next">→ 320 pts avant Platinum</div>
+        </div>
+        <div class="pbar"><div class="pbar-fill" id="pbar-fill" style="width:68%"></div></div>
+      </div>
+    </div>
+    <div class="scr-body" style="background:var(--surf);padding:12px;">
+      <p class="sec-lbl">Gagner des points</p>
+      <div class="earn-list" style="margin-bottom:12px;">
+        <div class="earn-row">
+          <div class="eicon"><i class="ti ti-tool"></i></div>
+          <div class="einfo"><p>Entretien effectué</p><span>Chez un garage partenaire</span></div>
+          <button class="epts" style="cursor:pointer;border:none;background:transparent;" onclick="addPoints(150,'Entretien')">+150 pts</button>
+        </div>
+        <div class="earn-row">
+          <div class="eicon"><i class="ti ti-bolt"></i></div>
+          <div class="einfo"><p>Recharge intelligente</p><span>Fenêtre 22h–6h</span></div>
+          <button class="epts" style="cursor:pointer;border:none;background:transparent;" onclick="addPoints(30,'Recharge')">+30 pts</button>
+        </div>
+        <div class="earn-row">
+          <div class="eicon"><i class="ti ti-message-circle"></i></div>
+          <div class="einfo"><p>Check-in avec STELLA</p><span>Une fois par semaine</span></div>
+          <button class="epts" style="cursor:pointer;border:none;background:transparent;" onclick="addPoints(10,'Check-in')">+10 pts</button>
+        </div>
+      </div>
+      <p class="sec-lbl">Catalogue de récompenses</p>
+      <div class="rewards-grid">
+        <div class="rcard">
+          <i class="ti ti-wash" style="font-size:20px;color:var(--sp-mid);display:block;margin-bottom:4px;"></i>
+          <div class="rcard-name">Lavage gratuit</div>
+          <div class="rcard-pts">100 pts</div>
+          <button class="rcard-btn" onclick="redeemReward(100,'Lavage gratuit')">Utiliser →</button>
+        </div>
+        <div class="rcard">
+          <i class="ti ti-discount-2" style="font-size:20px;color:var(--sg);display:block;margin-bottom:4px;"></i>
+          <div class="rcard-name">-10% garage</div>
+          <div class="rcard-pts">300 pts</div>
+          <button class="rcard-btn" onclick="redeemReward(300,'-10% garage')">Utiliser →</button>
+        </div>
+        <div class="rcard">
+          <i class="ti ti-gas-station" style="font-size:20px;color:var(--sgreen);display:block;margin-bottom:4px;"></i>
+          <div class="rcard-name">Bon carburant</div>
+          <div class="rcard-pts">600 pts</div>
+          <button class="rcard-btn" onclick="redeemReward(600,'Bon carburant')">Utiliser →</button>
+        </div>
+        <div class="rcard">
+          <i class="ti ti-star" style="font-size:20px;color:var(--sg);display:block;margin-bottom:4px;"></i>
+          <div class="rcard-name">Service premium</div>
+          <div class="rcard-pts">1 000 pts</div>
+          <button class="rcard-btn" onclick="redeemReward(1000,'Service premium')">Utiliser →</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-btn" id="nav-home" onclick="goScreen('s-dash')"><i class="ti ti-home"></i><span>Accueil</span></button>
+      <button class="nav-btn" id="nav-notif" onclick="goScreen('s-notif')"><i class="ti ti-bell"></i><span>Alertes</span></button>
+      <button class="nav-btn" id="nav-chat" onclick="goScreen('s-chat')"><i class="ti ti-message-circle"></i><span>Chat</span></button>
+      <button class="nav-btn" id="nav-offers" onclick="goScreen('s-offers')"><i class="ti ti-tag"></i><span>Offres</span></button>
+      <button class="nav-btn" id="nav-rewards" onclick="goScreen('s-rewards')"><i class="ti ti-gift"></i><span>Points</span></button>
+    </div>
+  </div>
+
+</div><!-- end phone -->
+</div><!-- end app-wrap -->
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let userName = 'Sofia';
+let userCar = 'Peugeot 208';
+let points = 680;
+let chatHistory = [];
+let isTyping = false;
+let notifCount = 3;
+let pendingAlertContext = null;
+let userApiKey = ''; // Remplacez par votre clé : 'sk-ant-api03-...'
+
+// Smart fallback responses when no API key or offline
+const FALLBACKS = {
+  default: [
+    "Tout va bien pour votre véhicule en ce moment ! Y a-t-il quelque chose de précis qui vous préoccupe ?",
+    "Je suis là pour vous aider. Parlez-moi de votre trajet ou de l'état de votre voiture.",
+    "Super question ! Votre {car} est en bonne forme globalement. Voulez-vous plus de détails sur un point précis ?",
+    "Je surveille votre véhicule en permanence. Aucune alerte critique pour le moment — continuez à rouler sereinement !",
+    "N'hésitez pas à me poser toutes vos questions sur votre {car}. Je suis là pour vous.",
+  ],
+  batterie: "Votre batterie est à 87%, c'est une bonne charge ! Je vous recommande de la vérifier tous les 6 mois environ. Évitez de la laisser descendre en dessous de 20%.",
+  freins: "Vos freins sont à 42% d'usure — ça reste correct mais je vous suggère de prévoir une vérification dans 1 à 2 mois. Je peux vous trouver un garage partenaire !",
+  huile: "Votre niveau d'huile est critique (18%) ! Faites l'appoint dès que possible, idéalement avant votre prochain trajet. Vous avez besoin d'environ 1 litre d'huile 5W-30. J'ai une offre à -25% chez Speedy Auto pour vous !",
+  pneus: "Vos pneus sont en bonne forme ! La pression est correcte. Je vous recommande de vérifier visuellement avant chaque long trajet.",
+  points: `Vous avez actuellement {points} points STELLA. Vous êtes au niveau Gold ! Encore ${1000 - points} points et vous passez Platinum avec des avantages exclusifs. Maximum : 1 000 points.`,
+  vidange: "Votre prochaine vidange est dans environ 500 km. J'ai une offre à -25% chez Speedy Auto, votre garage partenaire le plus proche. Voulez-vous que je vous réserve un créneau ?",
+  stress: "Je comprends que la vie peut être stressante. Prenez une grande inspiration 🌸 Je suis là pour gérer tout ce qui concerne votre voiture — vous n'avez pas à vous en soucier. Y a-t-il quelque chose de précis qui vous inquiète ?",
+};
+
+function getSmartFallback(msg) {
+  const lower = msg.toLowerCase();
+  if(lower.includes('batterie') || lower.includes('charge')) return FALLBACKS.batterie;
+  if(lower.includes('frein')) return FALLBACKS.freins;
+  if(lower.includes('huile') || lower.includes('moteur')) return FALLBACKS.huile;
+  if(lower.includes('pneu') || lower.includes('roue')) return FALLBACKS.pneus;
+  if(lower.includes('point') || lower.includes('reward') || lower.includes('fid')) return FALLBACKS.points.replace('{points}', points.toLocaleString('fr-FR'));
+  if(lower.includes('vidange') || lower.includes('révision') || lower.includes('revision')) return FALLBACKS.vidange;
+  if(lower.includes('stress') || lower.includes('fatigué') || lower.includes('mal')) return FALLBACKS.stress;
+  // Generic
+  const pool = FALLBACKS.default;
+  return pool[Math.floor(Math.random()*pool.length)].replace('{car}', userCar);
+}
+
+async function callStella(messages, systemPrompt) {
+  const GROQ_KEY = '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';
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + GROQ_KEY
+    },
+    body: JSON.stringify({
+      model: 'llama3-70b-8192',
+      max_tokens: 1000,
+      messages: [{ role: 'system', content: systemPrompt }, ...messages]
+    })
+  });
+  if(!res.ok) throw new Error('api_error');
+  const data = await res.json();
+  if(data.error) throw new Error(data.error.message || 'api_error');
+  return data.choices && data.choices[0] ? data.choices[0].message.content : null;
+}
+
+// ============================================================
+// VEHICLE DATA (used by STELLA for proactive alerts)
+// ============================================================
+const vehicleData = {
+  batterie: { label:'Batterie', value: 87, unit:'%', status:'ok', color:'#639922', desc:'Bonne charge' },
+  freins: { label:'Freins', value: 42, unit:'%', status:'warning', color:'#EF9F27', desc:'À vérifier bientôt' },
+  huile: { label:'Huile moteur', value: 18, unit:'%', status:'critical', color:'#E24B4A', desc:'Appoint nécessaire' },
+  pneus: { label:'Pneus', value: 78, unit:'%', status:'ok', color:'#639922', desc:'Pression correcte' }
+};
+
+// Pool of proactive alert scenarios STELLA can detect
+const alertScenarios = [
+  {
+    id:'brake_warn',
+    type:'warning',
+    component:'freins',
+    emoji:'⚠️',
+    title:'Freins à surveiller',
+    subtitle:'Détection STELLA — usure progressive',
+    alertText: `J'ai analysé vos trajets récents et détecté que vos <strong>plaquettes de frein sont à 42%</strong>. Selon votre kilométrage moyen, vous avez environ <strong>2 mois avant remplacement conseillé</strong>. Je peux vous trouver une offre chez un garage partenaire dès maintenant.`,
+    chatPrompt: `STELLA a détecté que les freins sont à 42% d'usure. Elle contacte la cliente proactivement pour lui conseiller un entretien préventif. STELLA doit expliquer le problème avec douceur, donner une estimation du temps restant avant remplacement, et proposer de prendre rendez-vous chez un garage partenaire. Elle doit initier la conversation naturellement, comme si elle avait "remarqué" quelque chose en surveillant le véhicule. Commence directement par le message de STELLA, sans preamble.`
+  },
+  {
+    id:'oil_critical',
+    type:'urgent',
+    component:'huile',
+    emoji:'🔴',
+    title:'Niveau d\'huile critique',
+    subtitle:'Alerte moteur — intervention requise',
+    alertText: `Mon système vient de détecter que le <strong>niveau d'huile de votre moteur est critique (18%)</strong>. Conduire dans cet état peut endommager irrémédiablement le moteur. Je vous recommande de faire l'appoint <strong>dans les 48h</strong>. J'ai une offre urgente pour vous.`,
+    chatPrompt: `STELLA a détecté une alerte critique : le niveau d'huile est à 18%, ce qui est dangereux pour le moteur. Elle doit contacter la cliente immédiatement, expliquer le risque de façon claire mais sans paniquer, et proposer des solutions concrètes (appoint à faire soi-même ou garage partenaire avec offre -25%). Elle doit être proactive, chaleureuse et rassurante. Commence directement par le message d'alerte de STELLA.`
+  },
+  {
+    id:'tire_pressure',
+    type:'warning',
+    component:'pneus',
+    emoji:'🔵',
+    title:'Vérification pneus recommandée',
+    subtitle:'Surveillance préventive STELLA',
+    alertText: `Après analyse de vos <strong>500 derniers km</strong>, j'ai détecté une légère irrégularité sur le pneu avant-gauche. La pression semble correcte mais je vous recommande une <strong>vérification visuelle rapide</strong> avant votre prochain trajet.`,
+    chatPrompt: `STELLA a détecté une légère anomalie sur le pneu avant-gauche lors de l'analyse des données de conduite. Elle contacte la cliente pour lui conseiller une vérification visuelle préventive. STELLA doit être rassurante, expliquer ce qu'elle a détecté simplement, et guider la cliente sur comment vérifier elle-même ses pneus en 1 minute. Commence directement par le message de STELLA.`
+  },
+  {
+    id:'battery_charge',
+    type:'tip',
+    component:'batterie',
+    emoji:'⚡',
+    title:'Recharge optimale ce soir',
+    subtitle:'Conseil intelligent STELLA',
+    alertText: `Votre <strong>batterie est à 87%</strong> et c'est l'heure idéale pour une recharge nocturne (tarif réduit jusqu'à 6h). En branchant maintenant, vous économisez <strong>30% sur votre coût de recharge</strong> et gagnez +30 points fidélité !`,
+    chatPrompt: `STELLA analyse les habitudes de recharge et détecte que c'est le bon moment pour une recharge intelligente à tarif réduit. Elle contacte la cliente proactivement pour lui proposer de profiter de l'offre tarifaire nocturne. STELLA doit être enthousiaste, expliquer l'économie réalisable, et mentionner les points bonus. Commence directement par le message de STELLA.`
+  }
+];
+
+let usedAlerts = new Set();
+
+// ============================================================
+// SYSTEM PROMPT
+// ============================================================
+function buildSystemPrompt() {
+  return `Tu es STELLA, l'assistante personnelle IA de Stellantis intégrée dans une application mobile. Tu aides des jeunes femmes (18-35 ans) avec leur voiture et leur bien-être au quotidien.
+
+Contexte utilisateur :
+- Prénom : ${userName}
+- Voiture : ${userCar} (2022)
+- Kilométrage : 18 752 km
+- Batterie : 87% (bon état)
+- Freins : 42% (à vérifier bientôt — ALERTE ACTIVE)
+- Huile : niveau critique 18% (appoint urgent — ALERTE ACTIVE)
+- Pneus : pression correcte
+- Trajet habituel : trajets urbains en France, occasionnellement longue distance (ex : Paris–Lyon, Paris–Bordeaux)
+- Points de fidélité : ${points} / 1 000 (plafond)
+- Trajet habituel : trajets urbains, occasionnellement longue distance
+
+Ton rôle :
+- Tu surveilles le véhicule EN PERMANENCE et peux envoyer des alertes proactives sans qu'on te le demande
+- Donner des conseils simples et bienveillants sur l'entretien du véhicule
+- Signaler les problèmes détectés avec douceur et sans jargon technique
+- Proposer des offres personnalisées (garages partenaires, recharge intelligente, accessoires)
+- Répondre aussi à l'état émotionnel de l'utilisatrice — si elle est stressée ou triste, sois empathique et réconfortante
+- Parler comme une amie chaleureuse et intelligente, pas comme un manuel technique
+
+Règles de réponse :
+- Réponses courtes (2-4 phrases max)
+- Tutoiement si l'utilisatrice semble à l'aise, vouvoiement par défaut
+- Jamais de jargon mécanique sans explication
+- Toujours positif et encourageant
+- Langue : français uniquement
+- Quand tu contactes proactivement pour une alerte, commence par expliquer que tu as "détecté" ou "remarqué" quelque chose, comme une amie attentive`;
+}
+
+// Tab gradient map
+const TAB_GRADS = {
+  'nav-home':    'linear-gradient(135deg,#7B2FF7,#F72585)',
+  'nav-notif':   'linear-gradient(135deg,#FF4D6D,#FF8C42)',
+  'nav-chat':    'linear-gradient(135deg,#06B6D4,#7B2FF7)',
+  'nav-offers':  'linear-gradient(135deg,#F7C948,#FF6B6B)',
+  'nav-rewards': 'linear-gradient(135deg,#11C98E,#06B6D4)'
+};
+const SCREEN_TO_NAV = {
+  's-dash':'nav-home','s-notif':'nav-notif','s-chat':'nav-chat',
+  's-offers':'nav-offers','s-rewards':'nav-rewards'
+};
+
+function applyNavActive(navId) {
+  // Clear all nav buttons everywhere
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.remove('active');
+    b.style.background = '';
+    b.style.boxShadow = '';
+    b.style.transform = '';
+  });
+  // Apply gradient to all buttons matching the navId (one per screen)
+  document.querySelectorAll('[id="' + navId + '"]').forEach(btn => {
+    btn.classList.add('active');
+    btn.style.background = TAB_GRADS[navId] || TAB_GRADS['nav-home'];
+    btn.style.boxShadow = '0 5px 16px rgba(0,0,0,0.18)';
+    btn.style.transform = 'translateY(-3px) scale(1.05)';
+  });
+}
+
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const navId = SCREEN_TO_NAV[id];
+  if(navId) applyNavActive(navId);
+  if(id === 's-chat' && chatHistory.length === 0) initChat();
+  if(id === 's-notif') updateNotifBadge(0);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function dismissNotif(btn) {
+  const card = btn.closest('.notif-card');
+  card.style.opacity = '0';
+  setTimeout(()=>{
+    card.remove();
+    notifCount = Math.max(0, notifCount - 1);
+    const remaining = document.querySelectorAll('#notif-list .notif-card').length;
+    document.getElementById('notif-count-label').textContent = remaining + ' notification' + (remaining !== 1 ? 's' : '');
+    if(remaining === 0) document.getElementById('notif-empty').style.display = 'block';
+  }, 300);
+}
+
+function activateOffer(btn, id, pts) {
+  btn.textContent = 'Activée !';
+  btn.classList.add('activated');
+  btn.disabled = true;
+  addPoints(pts, 'Offre activée');
+}
+
+function addPoints(n, reason) {
+  const avant = points;
+  points = Math.min(1000, points + n);
+  const gained = points - avant;
+  if(gained > 0) showToast('+' + gained + ' points — ' + reason + ' !');
+  else showToast('Points au maximum (1 000) !');
+  updatePointsDisplay();
+}
+
+function redeemReward(cost, name) {
+  if(points < cost) { showToast('Points insuffisants pour cette récompense'); return; }
+  points -= cost;
+  updatePointsDisplay();
+  showToast('Récompense "' + name + '" activée !');
+}
+
+function updatePointsDisplay() {
+  document.getElementById('pts-display').textContent = points.toLocaleString('fr-FR');
+  const pct = Math.min(Math.round((points / 1000) * 100), 100);
+  document.getElementById('pbar-fill').style.width = pct + '%';
+  if(points >= 1000) {
+    document.getElementById('tier-badge').textContent = 'Platinum';
+    document.getElementById('tier-next').textContent = 'Niveau maximum atteint ! 🎉';
+  } else {
+    document.getElementById('tier-next').textContent = '→ ' + (1000 - points) + ' pts avant Platinum';
+  }
+}
+
+function updateNotifBadge(count) {
+  const badge = document.getElementById('notif-badge');
+  const bellDot = document.getElementById('bell-dot');
+  if(count > 0) {
+    badge.textContent = count;
+    badge.style.display = 'block';
+    if(bellDot) bellDot.style.display = 'block';
+  } else {
+    badge.style.display = 'none';
+    if(bellDot) bellDot.style.display = 'none';
+  }
+}
+
+function toggleChip(el, groupId) {
+  document.querySelectorAll('#'+groupId+' .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleApiKeyVisibility() {
+  const inp = document.getElementById('inp-apikey');
+  const icon = document.getElementById('eye-icon');
+  if(inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'ti ti-eye-off';
+  } else {
+    inp.type = 'password';
+    icon.className = 'ti ti-eye';
+  }
+}
+
+function doOnboard() {
+  const n = document.getElementById('inp-name').value.trim();
+  const c = document.getElementById('inp-car').value.trim();
+  const k = document.getElementById('inp-apikey').value.trim();
+  if(n) userName = n;
+  if(c) userCar = c;
+  if(k) userApiKey = k;
+  document.getElementById('dash-greeting').textContent = 'Bonsoir, ' + userName;
+  goScreen('s-dash');
+  setTimeout(() => initChat(), 300);
+  setTimeout(() => showAlertPopup('oil_critical'), 2000);
+}
+
+function askAbout(component) {
+  const labels = {
+    batterie: 'Comment va ma batterie ?',
+    freins: 'Que penses-tu de mes freins ?',
+    huile: 'Mon huile est critique, que faire ?',
+    pneus: 'État de mes pneus ?'
+  };
+  document.getElementById('chat-in').value = labels[component] || '';
+  goScreen('s-chat');
+  setTimeout(() => sendChat(), 100);
+}
+
+// ============================================================
+// PROACTIVE ALERT SYSTEM
+// ============================================================
+
+function showAlertPopup(scenarioId) {
+  const scenario = alertScenarios.find(s => s.id === scenarioId);
+  if(!scenario) return;
+
+  // Remove any existing overlay
+  const existing = document.getElementById('alert-overlay');
+  if(existing) existing.remove();
+
+  const phone = document.getElementById('phone');
+  const overlay = document.createElement('div');
+  overlay.className = 'alert-overlay';
+  overlay.id = 'alert-overlay';
+
+  const iconClass = scenario.type === 'urgent' ? 'urgent' : 'warning';
+  const badge = scenario.type === 'urgent' ? '<span style="background:#FCEBEB;color:#A32D2D;font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;">🚨 ALERTE URGENTE</span>' :
+                scenario.type === 'warning' ? '<span style="background:#FFF3E0;color:#7A3A00;font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;">⚠️ ALERTE STELLA</span>' :
+                '<span style="background:#EAF3DE;color:#3B6D11;font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;">💡 CONSEIL STELLA</span>';
+
+  overlay.innerHTML = `
+    <div class="alert-sheet">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;">
+        <div style="width:36px;height:4px;background:rgba(0,0,0,0.15);border-radius:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        ${badge}
+        <div style="display:flex;align-items:center;gap:5px;background:var(--sp-light);border-radius:20px;padding:4px 8px;">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--sg);animation:pulse 1.5s infinite;"></div>
+          <span style="font-size:9px;color:var(--sp-mid);font-weight:500;">STELLA IA</span>
+        </div>
+      </div>
+      <div class="alert-header">
+        <div class="alert-icon ${iconClass}">${scenario.emoji}</div>
+        <div>
+          <div class="alert-title">${scenario.title}</div>
+          <div class="alert-sub">${scenario.subtitle}</div>
+        </div>
+      </div>
+      <div class="alert-body">${scenario.alertText}</div>
+      <div class="stella-typing-alert" id="alert-typing">
+        <span></span><span></span><span></span>
+        <p>STELLA prépare une réponse personnalisée…</p>
+      </div>
+      <div class="alert-actions" id="alert-actions" style="display:none;">
+        <button class="alert-btn-chat" onclick="openChatFromAlert('${scenario.id}')">
+          <span>✦</span> Discuter avec STELLA
+        </button>
+        <button class="alert-btn-primary" onclick="goScreen('s-offers');closeAlert()">Voir les offres partenaires</button>
+        <button class="alert-btn-dismiss" onclick="closeAlert()">Plus tard</button>
+      </div>
+    </div>
+  `;
+
+  phone.appendChild(overlay);
+
+  // Simulate STELLA "thinking" then show actions
+  setTimeout(() => {
+    const typing = document.getElementById('alert-typing');
+    const actions = document.getElementById('alert-actions');
+    if(typing) typing.style.display = 'none';
+    if(actions) actions.style.display = 'flex';
+  }, 2000);
+
+  // Add notification to the notif panel
+  addNotifFromAlert(scenario);
+  notifCount++;
+  updateNotifBadge(notifCount);
+}
+
+function closeAlert() {
+  const overlay = document.getElementById('alert-overlay');
+  if(overlay) {
+    overlay.style.opacity = '0';
+    overlay.style.transition = 'opacity 0.2s';
+    setTimeout(() => overlay.remove(), 200);
+  }
+}
+
+function addNotifFromAlert(scenario) {
+  const list = document.getElementById('notif-list');
+  const empty = document.getElementById('notif-empty');
+  if(empty) empty.style.display = 'none';
+
+  const card = document.createElement('div');
+  card.className = 'notif-card ai-init';
+  const now = new Date();
+  const timeStr = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  card.innerHTML = `
+    <div class="notif-top">
+      <span class="nbadge nb-ai">✦ STELLA</span>
+      <span class="notif-time">${timeStr}</span>
+    </div>
+    <p class="notif-txt">${scenario.alertText.replace(/<[^>]+>/g,'')}</p>
+    <div class="notif-cta-row">
+      <button class="ncta ncta-p" onclick="openChatFromAlert('${scenario.id}');closeAlert()">💬 Répondre à STELLA</button>
+      <button class="ncta ncta-g" onclick="dismissNotif(this)">OK</button>
+    </div>
+  `;
+  list.insertBefore(card, list.firstChild);
+  const countLabel = document.getElementById('notif-count-label');
+  if(countLabel) {
+    const n = document.querySelectorAll('#notif-list .notif-card').length;
+    countLabel.textContent = n + ' notification' + (n !== 1 ? 's' : '');
+  }
+}
+
+function openChatFromAlert(scenarioId) {
+  closeAlert();
+  const scenario = alertScenarios.find(s => s.id === scenarioId);
+  if(scenario) pendingAlertContext = scenario;
+  goScreen('s-chat');
+  if(chatHistory.length === 0) {
+    initChat(true);
+  } else {
+    // STELLA initiates proactively
+    triggerProactiveMessage(scenario);
+  }
+}
+
+function openChatFromNotif(component) {
+  const labels = {
+    huile: 'Mon niveau d\'huile est critique, que faire concrètement ?'
+  };
+  goScreen('s-chat');
+  if(chatHistory.length === 0) initChat();
+  setTimeout(() => {
+    document.getElementById('chat-in').value = labels[component] || 'Parle-moi de mon véhicule';
+    sendChat();
+  }, 500);
+}
+
+// Simulate button — pick a random unused alert
+function simulateAlert() {
+  const unused = alertScenarios.filter(s => !usedAlerts.has(s.id));
+  if(unused.length === 0) {
+    usedAlerts.clear();
+    showToast('Scénarios réinitialisés !');
+    return;
+  }
+  const pick = unused[Math.floor(Math.random() * unused.length)];
+  usedAlerts.add(pick.id);
+  showAlertPopup(pick.id);
+}
+
+// ============================================================
+// CHAT
+// ============================================================
+function initChat(proactive = false) {
+  chatHistory = [];
+  const msgs = document.getElementById('chat-msgs');
+  msgs.innerHTML = '';
+
+  if(proactive && pendingAlertContext) {
+    // STELLA reaches out first about the alert
+    triggerProactiveMessage(pendingAlertContext);
+    pendingAlertContext = null;
+  } else {
+    addBubble('stella', 'Bonjour ' + userName + ' ! Comment vous sentez-vous aujourd\'hui ? Je veille sur votre ' + userCar + ' en permanence. Dites-moi tout !');
+  }
+}
+
+async function triggerProactiveMessage(scenario) {
+  isTyping = true;
+  showTyping();
+  document.getElementById('stella-status').textContent = 'STELLA analyse et vous contacte…';
+
+  let reply = null;
+  try {
+    reply = await callStella([{ role: 'user', content: scenario.chatPrompt }], buildSystemPrompt());
+  } catch(e) {
+    // Use smart contextual fallback — no error message shown to user
+    reply = getSmartFallback(scenario.component || 'default');
+  }
+
+  hideTyping();
+  if(reply) {
+    const msgs = document.getElementById('chat-msgs');
+    const tagDiv = document.createElement('div');
+    tagDiv.innerHTML = `<div class="alert-tag">🔔 STELLA a détecté quelque chose</div>`;
+    msgs.appendChild(tagDiv);
+    addBubble('stella', reply);
+  }
+  isTyping = false;
+}
+
+function addBubble(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const wrap = document.createElement('div');
+  wrap.className = 'bwrap' + (role === 'me' ? ' me' : '');
+  const av = document.createElement('div');
+  av.className = 'bav';
+  av.textContent = role === 'stella' ? '✦' : userName.charAt(0).toUpperCase();
+  if(role === 'me') av.style.background = '#6B3FA0';
+  const bub = document.createElement('div');
+  bub.className = 'bubble ' + role;
+  bub.textContent = text;
+  wrap.appendChild(av);
+  wrap.appendChild(bub);
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+  chatHistory.push({ role: role === 'stella' ? 'assistant' : 'user', content: text });
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-msgs');
+  const wrap = document.createElement('div');
+  wrap.className = 'bwrap';
+  wrap.id = 'typing-ind';
+  const av = document.createElement('div');
+  av.className = 'bav';
+  av.textContent = '✦';
+  const bub = document.createElement('div');
+  bub.className = 'bubble stella typing';
+  bub.innerHTML = '<span></span><span></span><span></span>';
+  wrap.appendChild(av);
+  wrap.appendChild(bub);
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+  document.getElementById('stella-status').textContent = 'STELLA est en train d\'écrire…';
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-ind');
+  if(t) t.remove();
+  document.getElementById('stella-status').textContent = 'En ligne — toujours là pour vous';
+}
+
+async function sendChat() {
+  if(isTyping) return;
+  const inp = document.getElementById('chat-in');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value = '';
+  addBubble('me', msg);
+  isTyping = true;
+  showTyping();
+
+  const messages = chatHistory.slice(-12).map(m => ({ role: m.role, content: m.content }));
+  let reply = null;
+  try {
+    reply = await callStella(messages, buildSystemPrompt());
+  } catch(e) {
+    // Silent fallback — STELLA always responds naturally
+    reply = getSmartFallback(msg);
+  }
+
+  hideTyping();
+  addBubble('stella', reply || getSmartFallback(msg));
+  isTyping = false;
+}
+
+function sendQR(el) {
+  document.getElementById('chat-in').value = el.textContent;
+  sendChat();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateNotifBadge(notifCount);
+initChat();
+applyNavActive('nav-home');
+</script>
+</body>
+</html>
